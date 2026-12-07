@@ -43,6 +43,8 @@ base_url="http://$(compose port web 8000)"
 get /healthz | cmp - <(printf 'ok\n')
 favicon_redirect=$(get /favicon.ico --output /dev/null --write-out '%{http_code} %{redirect_url}')
 test "$favicon_redirect" = "301 $base_url/static/favicon.ico"
+favicon_cache=$(get /static/favicon.ico --output /dev/null --write-out '%header{cache-control}')
+test "$favicon_cache" = "max-age=86400"
 get /static/favicon.ico | cmp - posts/static/favicon.ico
 home=$(get /)
 stylesheet=$(sed -nE 's@.*href="(/static/style\.[0-9a-f]{12}\.css)".*@\1@p' <<< "$home")
