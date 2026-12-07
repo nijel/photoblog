@@ -77,3 +77,31 @@ Add a deployment-specific Compose override that bind-mounts this directory at
 invocation. Run `docker compose up --wait --no-build` with the override,
 verify `/healthz`, the archive, and a photo detail page, then switch the
 reverse proxy.
+
+## Releases
+
+A successful `master` CI run publishes the image that passed both database
+smoke tests as `ghcr.io/nijel/photoblog:sha-<full-commit-sha>`. Set up the
+`ghcr-publish` GitHub environment for the default branch and grant this
+repository access to publish the GHCR package.
+
+The **Release** workflow runs Sundays at 10:00 UTC and can also be started
+manually on `master`. It promotes the tested image to `YYYY.M.N` and
+`latest` and creates a GitHub release for `vYYYY.M.N`. If CI has yet to
+publish the commit's SHA image, wait for that run and retry. Rerun a failed
+release attempt from its original workflow run to reuse the saved digest and
+version.
+
+For a deployment or upgrade, back up the database and media and set
+`PHOTOBLOG_IMAGE` to the digest-qualified reference in the GitHub release:
+
+```sh
+docker compose pull
+docker compose up --wait --no-build
+```
+
+Include the same Compose overrides used by the deployment. Check `/healthz`
+and a published photo after the upgrade. For a rollback, set
+`PHOTOBLOG_IMAGE` to the previous release digest and repeat the commands.
+If the previous code cannot use the migrated schema, stop the deployment
+and restore its matching database and media backup first.
