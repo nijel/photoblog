@@ -4,8 +4,9 @@ A Django photo blog.
 
 ## Development
 
-Use Python 3.14 and [uv](https://docs.astral.sh/uv/). Install gettext and
-libmagic using your system package manager, then run:
+Photoblog supports the Python minor version in `.python-version`. Use
+[uv](https://docs.astral.sh/uv/), which reads that pin automatically. Install
+gettext and libmagic using your system package manager, then run:
 
 ```sh
 uv sync --locked
@@ -15,6 +16,9 @@ uv run --locked python manage.py runserver
 uv run --locked coverage run manage.py test
 uv run --locked prek run --all-files
 ```
+
+Renovate proposes updates to `.python-version` and the Docker Python base
+image together. CI checks the built image against the pin.
 
 The previous optional Redis, MySQL, and Rollbar dependencies are available with
 `uv sync --locked --group legacy`. Building `mysqlclient` may require MySQL

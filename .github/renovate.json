@@ -22,16 +22,30 @@
   },
   "packageRules": [
     {
+      "description": "Keep the dependency compatibility floor under maintainer control",
       "matchManagers": ["pep621"],
       "matchDepTypes": ["requires-python"],
       "matchDepNames": ["python"],
       "enabled": false
     },
     {
+      "description": "Keep the Python pin on a minor version and advance one minor at a time",
       "matchManagers": ["dockerfile", "pyenv"],
+      "matchDatasources": ["docker"],
       "matchDepNames": ["python"],
-      "matchUpdateTypes": ["major", "minor"],
-      "enabled": false
+      "allowedVersions": "/^{{major}}\\.({{minor}}|{{add minor 1}})(-slim-bookworm)?$/"
+    },
+    {
+      "description": "Review the local Python pin and Docker base image together",
+      "matchManagers": ["dockerfile", "pyenv"],
+      "matchDatasources": ["docker"],
+      "matchDepNames": ["python"],
+      "matchUpdateTypes": ["minor"],
+      "groupName": "Python runtime",
+      "groupSlug": "python-runtime",
+      "additionalBranchPrefix": "",
+      "minimumGroupSize": 2,
+      "automerge": false
     },
     {
       "matchDatasources": ["git-refs"],
@@ -55,14 +69,6 @@
       "matchPackageNames": ["Django"],
       "matchDatasources": ["pypi"],
       "separateMinorPatch": true
-    },
-    {
-      "matchPackageNames": ["python"],
-      "matchDatasources": ["docker"],
-      "separateMinorPatch": true,
-      "minor": {
-        "dependencyDashboardApproval": true
-      }
     }
   ],
   "customManagers": [

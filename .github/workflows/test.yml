@@ -34,7 +34,7 @@ jobs:
         uv run --no-sync coverage xml
     - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
       with:
-        name: Python 3.14
+        name: Python project default
 
   release-tests:
     runs-on: ubuntu-26.04
@@ -59,7 +59,10 @@ jobs:
       run: |
         expected="$(cat .python-version)"
         actual="$(docker run --rm photoblog:local python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
-        test "$actual" = "$expected"
+        if [ "$actual" != "$expected" ]; then
+          printf 'Image uses Python %s, but .python-version specifies %s\n' "$actual" "$expected" >&2
+          exit 1
+        fi
         docker run --rm photoblog:local sh -ec '
           test "$(id -u)" = 10001
           test -f /app/posts/locale/cs_CZ/LC_MESSAGES/django.mo
