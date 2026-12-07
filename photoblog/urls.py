@@ -24,9 +24,10 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.sitemaps import Sitemap
 from django.contrib.sitemaps.views import index, sitemap
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponsePermanentRedirect
 from django.urls import include, path
 from django.utils.timezone import now
+from django.views.decorators.http import require_safe
 from django.views.generic.dates import DateDetailView
 
 from posts.models import Category, Entry
@@ -62,8 +63,14 @@ def health(request):
     return HttpResponse("ok\n", content_type="text/plain")
 
 
+@require_safe
+def favicon(request):
+    return HttpResponsePermanentRedirect(f"{settings.STATIC_URL}favicon.ico")
+
+
 urlpatterns = [
     path("healthz", health, name="health"),
+    path("favicon.ico", favicon, name="favicon"),
     path("admin/", admin.site.urls),
     path(
         "detail/<int:year>/<int:month>/<int:day>/<slug:slug>/",

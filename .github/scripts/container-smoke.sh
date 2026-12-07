@@ -33,12 +33,17 @@ cleanup() {
 trap cleanup EXIT
 
 get() {
-    curl --silent --show-error --fail --noproxy '*' --max-time 10 "$base_url$1"
+    local path=$1
+    shift
+    curl --silent --show-error --fail --noproxy '*' --max-time 10 "$@" "$base_url$path"
 }
 
 compose up --wait --wait-timeout 90 --no-build
 base_url="http://$(compose port web 8000)"
 get /healthz | cmp - <(printf 'ok\n')
+favicon_redirect=$(get /favicon.ico --output /dev/null --write-out '%{http_code} %{redirect_url}')
+test "$favicon_redirect" = "301 $base_url/static/favicon.ico"
+get /static/favicon.ico | cmp - posts/static/favicon.ico
 home=$(get /)
 stylesheet=$(sed -nE 's@.*href="(/static/style\.[0-9a-f]{12}\.css)".*@\1@p' <<< "$home")
 test -n "$stylesheet"
