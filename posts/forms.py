@@ -1,6 +1,6 @@
 from django import forms
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage
 from django.utils.translation import gettext_lazy as _
 from django_recaptcha.fields import ReCaptchaField
 from django_recaptcha.widgets import ReCaptchaV3
@@ -15,13 +15,12 @@ class ContactForm(forms.Form):
         max_length=2000,
         widget=forms.Textarea,
     )
-    captcha = ReCaptchaField(widget=ReCaptchaV3)
+    captcha = ReCaptchaField(widget=ReCaptchaV3(action="contact"))
 
     def send_email(self):
-        send_mail(
-            self.cleaned_data["subject"],
-            self.cleaned_data["message"],
-            self.cleaned_data["email"],
-            [settings.CONTACT_EMAIL],
-            fail_silently=False,
-        )
+        EmailMessage(
+            subject=self.cleaned_data["subject"],
+            body=self.cleaned_data["message"],
+            to=[settings.CONTACT_EMAIL],
+            reply_to=[self.cleaned_data["email"]],
+        ).send()

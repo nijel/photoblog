@@ -48,7 +48,7 @@ class CategorySitemap(Sitemap):
     priority = 0.5
 
     def items(self):
-        return Category.objects.all()
+        return Category.objects.order_by("pk")
 
 
 sitemaps = {

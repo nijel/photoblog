@@ -47,6 +47,7 @@ class ArchiveView(ArchiveIndexView):
     model = Entry
     date_field = "date"
     paginate_by = 20
+    allow_empty = True
 
     def get_queryset(self):
         return super().get_queryset().prefetch_related("category")
@@ -59,6 +60,7 @@ class ArchiveView(ArchiveIndexView):
 
 class CategoryView(ArchiveView):
     template_name = "posts/entry_category.html"
+    allow_empty = False
 
     def get(self, request, slug, **kwargs):
         self.kwargs["category"] = get_object_or_404(Category, slug=slug)

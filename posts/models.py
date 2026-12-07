@@ -1,3 +1,5 @@
+import re
+
 from django.db import models
 from django.dispatch import receiver
 from django.urls import reverse
@@ -93,7 +95,17 @@ class Entry(models.Model):
 
 @receiver(models.signals.post_delete, sender=Entry)
 def delete_post_images(sender, instance, **kwargs):
-    # Deletes Image Renditions
-    instance.image.delete_all_created_images()
-    # Deletes Original Image
-    instance.image.delete(save=False)
+    image = instance.image
+    image.delete_all_created_images()
+
+    # The library's size patterns only match readable filenames. This site's
+    # image key processor replaces the size suffix with an MD5 digest.
+    image.delete_matching_files_from_storage(
+        image.get_sized_root_folder(), re.compile(r"-[0-9a-f]{32}$")
+    )
+    image.delete_matching_files_from_storage(
+        image.get_filtered_sized_root_folder(),
+        re.compile(r"__watermark__-[0-9a-f]{32}$"),
+    )
+
+    image.delete(save=False)
