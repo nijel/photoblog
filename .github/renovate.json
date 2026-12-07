@@ -18,9 +18,7 @@
     "enabled": true
   },
   "pep723": {
-    "managerFilePatterns": [
-      "/^scripts/.*\\.py$/"
-    ]
+    "managerFilePatterns": ["/^scripts/.*\\.py$/"]
   },
   "packageRules": [
     {
@@ -76,27 +74,21 @@
   "customManagers": [
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/\\.pre-commit-config\\.yaml/"
-      ],
+      "managerFilePatterns": ["/\\.pre-commit-config\\.yaml/"],
       "matchStrings": ["(?<depName>[^'\" ]+)==(?<currentValue>[^'\" ,\\s]+)"],
       "datasourceTemplate": "pypi",
       "versioningTemplate": "pep440"
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/\\.pre-commit-config\\.yaml/"
-      ],
+      "managerFilePatterns": ["/\\.pre-commit-config\\.yaml/"],
       "matchStrings": ["(?<depName>[^'\" ]+)@(?<currentValue>[^'\" ,\\s]+)"],
       "datasourceTemplate": "npm",
       "versioningTemplate": "npm"
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^.*Dockerfile$/"
-      ],
+      "managerFilePatterns": ["/^.*Dockerfile$/"],
       "matchStrings": ["ENV WEBLATE_VERSION=(?<currentValue>.*?)\\n"],
       "depNameTemplate": "Weblate",
       "datasourceTemplate": "pypi",
@@ -104,9 +96,7 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^.*Dockerfile$/"
-      ],
+      "managerFilePatterns": ["/^.*Dockerfile$/"],
       "matchStrings": ["ENV UV_VERSION=(?<currentValue>.*?)\\n"],
       "depNameTemplate": "uv",
       "datasourceTemplate": "pypi",
@@ -114,27 +104,21 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/(^|/)Chart\\.yaml$/"
-      ],
+      "managerFilePatterns": ["/(^|/)Chart\\.yaml$/"],
       "matchStrings": [
         "renovate: datasource=(?<datasource>.*?) depName=(?<depName>.*?)( versioning=(?<versioning>.*?))?\\s+appVersion: (?<currentValue>.*)\\s"
       ]
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
-      ],
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
       "matchStrings": [
         "renovate: datasource=(?<datasource>.*?) depName=(?<depName>.*?)( versioning=(?<versioning>.*?))?\\s+version: (?<currentValue>.*)\\s"
       ]
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^Dockerfile$/"
-      ],
+      "managerFilePatterns": ["/^Dockerfile$/"],
       "matchStrings": [
         "#\\s*renovate:\\s*?(repo=(?<repo>.*?))?\\s*?(release=(?<release>.*?))?\\s*depName=(?<depName>.*?)?\\sENV .*?_VERSION=\"(?<currentValue>.*)\""
       ],
