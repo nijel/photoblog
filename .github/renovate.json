@@ -17,13 +17,22 @@
   "pre-commit": {
     "enabled": true
   },
-  "pip_requirements": {
-    "fileMatch": ["^requirements-.*\\.txt$"]
-  },
   "pep723": {
     "fileMatch": ["^scripts/.*\\.py$"]
   },
   "packageRules": [
+    {
+      "matchManagers": ["pep621"],
+      "matchDepTypes": ["requires-python"],
+      "matchDepNames": ["python"],
+      "enabled": false
+    },
+    {
+      "matchManagers": ["dockerfile", "pyenv"],
+      "matchDepNames": ["python"],
+      "matchUpdateTypes": ["major", "minor"],
+      "enabled": false
+    },
     {
       "matchDatasources": ["git-refs"],
       "automerge": false,

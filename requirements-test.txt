@@ -1,3 +1,0 @@
--r requirements.txt
-coverage
-django_debug_toolbar==8.0.0

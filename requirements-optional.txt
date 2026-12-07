@@ -1,4 +1,0 @@
-django_redis
-hiredis
-mysqlclient
-rollbar
