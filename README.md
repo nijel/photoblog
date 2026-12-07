@@ -1,8 +1,79 @@
-# photoblog
+# Photoblog
 
-[![Build Status](https://travis-ci.org/nijel/photoblog.svg?branch=master)](https://travis-ci.org/nijel/photoblog)
-[![Code Health](https://landscape.io/github/nijel/photoblog/master/landscape.svg?style=flat)](https://landscape.io/github/nijel/photoblog/master)
-[![codecov.io](https://codecov.io/github/nijel/photoblog/coverage.svg?branch=master)](https://codecov.io/github/nijel/photoblog?branch=master)
-[![Codacy Badge](https://api.codacy.com/project/badge/grade/92c8773ae1e844489d5e402b11a6e686)](https://www.codacy.com/app/nijel/photoblog)
+A Django photo blog.
 
-Blog with photos
+## Development
+
+Use Python 3.14 and [uv](https://docs.astral.sh/uv/). Install gettext and
+libmagic using your system package manager, then run:
+
+```sh
+uv sync --locked
+uv run --locked python manage.py compilemessages -i .venv
+uv run --locked python manage.py migrate
+uv run --locked python manage.py runserver
+uv run --locked coverage run manage.py test
+uv run --locked prek run --all-files
+```
+
+The previous optional Redis, MySQL, and Rollbar dependencies are available with
+`uv sync --locked --group legacy`. Building `mysqlclient` may require MySQL
+development headers and `pkg-config`.
+
+## Containers
+
+The image serves Django, static assets, and uploaded photos on port 8000.
+Compose binds the port to loopback and runs migrations before starting the web
+service. Its `state` volume holds the SQLite database and media. Both services
+run as UID and GID 10001.
+
+Set `DJANGO_SECRET_KEY` to a generated secret in the environment or an untracked
+`.env` file. To build and start a local image:
+
+```sh
+docker compose build migrate
+docker compose up --wait --no-build
+docker compose exec web python manage.py createsuperuser
+```
+
+The site is at `http://127.0.0.1:8000`. Set `PHOTOBLOG_PORT` to change the host
+port. For PostgreSQL, set `PHOTOBLOG_DB_PASSWORD` and add the override to every
+Compose command:
+
+```sh
+docker compose -f compose.yml -f compose.postgresql.yml up --wait --no-build
+```
+
+The override keeps PostgreSQL data in its own volume and uses the same media
+directory. It starts with a separate database. Use the SQLite profile when
+importing an existing SQLite file.
+
+### Production settings
+
+- Put a reverse proxy in front of the loopback port and forward the original
+  host. Set `DJANGO_ALLOWED_HOSTS` to the space-separated public hostnames.
+  Set `DJANGO_CSRF_TRUSTED_ORIGINS` to any trusted origins that need to submit
+  cross-origin requests, including their schemes.
+- For HTTPS, set `PHOTOBLOG_HTTPS=1` and have the proxy overwrite
+  `X-Forwarded-Proto` with the original scheme.
+- To receive contact messages, set `DJANGO_RECAPTCHA_PUBLIC_KEY` and
+  `DJANGO_RECAPTCHA_PRIVATE_KEY` to reCAPTCHA v3 credentials for the public site.
+  Configure SMTP with `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`,
+  `DJANGO_EMAIL_HOST_USER`, `DJANGO_EMAIL_HOST_PASSWORD`, and either
+  `DJANGO_EMAIL_USE_TLS=1` for STARTTLS or `DJANGO_EMAIL_USE_SSL=1` for implicit
+  TLS. Set `DJANGO_DEFAULT_FROM_EMAIL` to a sender accepted by the relay. The
+  recipient remains the address set by `CONTACT_EMAIL` in the Django settings.
+
+### Move an existing SQLite installation
+
+Take a consistent SQLite backup and copy the existing media tree while the old
+site is stopped or quiesced. Prepare a host directory containing the backup as
+`db.sqlite3` and the photos under `media/`, preserving the relative media
+paths. Give UID and GID 10001 write access to the directory, database, and
+media tree so the app can write SQLite journals and create renditions.
+
+Add a deployment-specific Compose override that bind-mounts this directory at
+`/data` for **both** `migrate` and `web`. Use that override on every Compose
+invocation. Run `docker compose up --wait --no-build` with the override,
+verify `/healthz`, the archive, and a photo detail page, then switch the
+reverse proxy.

@@ -24,6 +24,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.sitemaps import Sitemap
 from django.contrib.sitemaps.views import index, sitemap
+from django.http import HttpResponse
 from django.urls import include, path
 from django.utils.timezone import now
 from django.views.generic.dates import DateDetailView
@@ -56,7 +57,13 @@ sitemaps = {
     "typy": CategorySitemap(),
 }
 
+
+def health(request):
+    return HttpResponse("ok\n", content_type="text/plain")
+
+
 urlpatterns = [
+    path("healthz", health, name="health"),
     path("admin/", admin.site.urls),
     path(
         "detail/<int:year>/<int:month>/<int:day>/<slug:slug>/",

@@ -62,8 +62,10 @@ target/
 
 # Django static files
 /static/
+/staticfiles/
 /media/
 /db.sqlite3
+/.env
 
 # Virtualenv
 .venv

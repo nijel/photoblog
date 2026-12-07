@@ -1,0 +1,35 @@
+x-postgresql: &postgresql
+  PHOTOBLOG_DB_ENGINE: postgresql
+  PHOTOBLOG_DB_HOST: postgres
+  PHOTOBLOG_DB_PORT: '5432'
+  PHOTOBLOG_DB_NAME: photoblog
+  PHOTOBLOG_DB_USER: photoblog
+  PHOTOBLOG_DB_PASSWORD: ${PHOTOBLOG_DB_PASSWORD:?Set PHOTOBLOG_DB_PASSWORD}
+
+services:
+  postgres:
+    image: postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    environment:
+      POSTGRES_DB: photoblog
+      POSTGRES_USER: photoblog
+      POSTGRES_PASSWORD: ${PHOTOBLOG_DB_PASSWORD:?Set PHOTOBLOG_DB_PASSWORD}
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, photoblog, -d, photoblog]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+    volumes:
+    - postgres:/var/lib/postgresql
+    restart: unless-stopped
+
+  migrate:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment: *postgresql
+
+  web:
+    environment: *postgresql
+
+volumes:
+  postgres:
