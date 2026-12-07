@@ -1,4 +1,4 @@
-name: Test
+name: Test and publish
 
 on: [push, pull_request]
 
@@ -20,7 +20,7 @@ jobs:
     - name: Install system dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y gettext libmagic1
+        sudo apt-get install -y gettext file
     - name: Install Python dependencies
       run: uv sync --locked --no-default-groups --group test
     - name: Check Django
@@ -35,3 +35,67 @@ jobs:
     - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
       with:
         name: Python 3.14
+
+  container:
+    needs: test
+    runs-on: ubuntu-26.04
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        persist-credentials: false
+    - name: Build deployment image
+      run: docker build --platform linux/amd64 --tag photoblog:local .
+    - name: Check image Python version and contents
+      run: |
+        expected="$(cat .python-version)"
+        actual="$(docker run --rm photoblog:local python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+        test "$actual" = "$expected"
+        docker run --rm photoblog:local sh -ec '
+          test "$(id -u)" = 10001
+          test -f /app/posts/locale/cs_CZ/LC_MESSAGES/django.mo
+          test -f /app/staticfiles/staticfiles.json
+          test ! -e /app/.git
+          test ! -e /app/.aws
+          test ! -e /app/posts/tests.py
+          test -z "$(find /app -type f \( -name "*.db*" -o -name "*.sqlite*" -o -name ".env*" \) -print -quit)"
+        '
+    - name: Smoke-test SQLite
+      run: bash .github/scripts/container-smoke.sh sqlite3
+    - name: Smoke-test PostgreSQL
+      run: bash .github/scripts/container-smoke.sh postgresql
+    - name: Save tested image
+      if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+      run: docker save photoblog:local | gzip -1 > image.tar.gz
+      shell: bash
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+      with:
+        name: tested-image
+        path: image.tar.gz
+        if-no-files-found: error
+        retention-days: 7
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: container
+    runs-on: ubuntu-26.04
+    environment: ghcr-publish
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      with:
+        name: tested-image
+    - name: Push the tested image to GHCR
+      env:
+        GHCR_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        image="ghcr.io/${GITHUB_REPOSITORY,,}:sha-$GITHUB_SHA"
+        docker load --input image.tar.gz
+        printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        docker tag photoblog:local "$image"
+        docker push "$image"
