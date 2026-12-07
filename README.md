@@ -60,13 +60,30 @@ importing an existing SQLite file.
   cross-origin requests, including their schemes.
 - For HTTPS, set `PHOTOBLOG_HTTPS=1` and have the proxy overwrite
   `X-Forwarded-Proto` with the original scheme.
-- To receive contact messages, set `DJANGO_RECAPTCHA_PUBLIC_KEY` and
-  `DJANGO_RECAPTCHA_PRIVATE_KEY` to reCAPTCHA v3 credentials for the public site.
-  Configure SMTP with `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT`,
-  `DJANGO_EMAIL_HOST_USER`, `DJANGO_EMAIL_HOST_PASSWORD`, and either
-  `DJANGO_EMAIL_USE_TLS=1` for STARTTLS or `DJANGO_EMAIL_USE_SSL=1` for implicit
-  TLS. Set `DJANGO_DEFAULT_FROM_EMAIL` to a sender accepted by the relay. The
-  recipient remains the address set by `CONTACT_EMAIL` in the Django settings.
+
+### Contact email
+
+Set `DJANGO_RECAPTCHA_PUBLIC_KEY` and `DJANGO_RECAPTCHA_PRIVATE_KEY` to
+reCAPTCHA v3 credentials for the public site. Configure mail delivery through
+the container environment or the untracked Compose `.env` file.
+
+| Variable          | Purpose                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| `SMTP_HOST`       | Enables authenticated SMTP with STARTTLS.                                                                    |
+| `SMTP_PORT`       | SMTP port. Defaults to 587.                                                                                  |
+| `SMTP_USER`       | Login username. Defaults to the site's contact address.                                                      |
+| `SMTP_PASSWORD`   | Required when `SMTP_HOST` is set.                                                                            |
+| `SMTP_FROM_EMAIL` | Sender address accepted by the relay. Defaults to the site's contact address with the byPeťula display name. |
+
+With neither `SMTP_HOST` nor `DJANGO_EMAIL_HOST` set, contact messages are
+written to the container log. Messages go to the site's `CONTACT_EMAIL`
+address, with the visitor's address in `Reply-To`.
+
+Existing deployments can keep using `DJANGO_EMAIL_HOST`,
+`DJANGO_EMAIL_PORT`, `DJANGO_EMAIL_HOST_USER`, `DJANGO_EMAIL_HOST_PASSWORD`,
+`DJANGO_DEFAULT_FROM_EMAIL`, and either `DJANGO_EMAIL_USE_TLS=1` for STARTTLS
+or `DJANGO_EMAIL_USE_SSL=1` for implicit TLS. `SMTP_HOST` takes precedence
+when both configurations are present.
 
 ### Move an existing SQLite installation
 

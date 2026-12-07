@@ -6,7 +6,7 @@ from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 
 from .base_settings import *  # noqa: F403
-from .base_settings import BASE_DIR
+from .base_settings import BASE_DIR, CONTACT_EMAIL
 
 DEBUG = False
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "").strip()
@@ -58,11 +58,25 @@ else:
 
 RECAPTCHA_PUBLIC_KEY = os.getenv("DJANGO_RECAPTCHA_PUBLIC_KEY", "")
 RECAPTCHA_PRIVATE_KEY = os.getenv("DJANGO_RECAPTCHA_PRIVATE_KEY", "")
-DEFAULT_FROM_EMAIL = os.getenv("DJANGO_DEFAULT_FROM_EMAIL", "webmaster@localhost")
-EMAIL_HOST = os.getenv("DJANGO_EMAIL_HOST", "localhost")
-EMAIL_PORT = int(os.getenv("DJANGO_EMAIL_PORT", "25"))
-EMAIL_HOST_USER = os.getenv("DJANGO_EMAIL_HOST_USER", "")
-EMAIL_HOST_PASSWORD = os.getenv("DJANGO_EMAIL_HOST_PASSWORD", "")
-EMAIL_USE_TLS = os.getenv("DJANGO_EMAIL_USE_TLS") == "1"
-EMAIL_USE_SSL = os.getenv("DJANGO_EMAIL_USE_SSL") == "1"
+
 EMAIL_TIMEOUT = 10
+smtp_host = os.getenv("SMTP_HOST")
+EMAIL_HOST = smtp_host or os.getenv("DJANGO_EMAIL_HOST", "")
+if smtp_host:
+    EMAIL_PORT = int(os.getenv("SMTP_PORT") or "587")
+    EMAIL_HOST_USER = os.getenv("SMTP_USER") or CONTACT_EMAIL
+    EMAIL_HOST_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+    if not EMAIL_HOST_PASSWORD:
+        raise ImproperlyConfigured("Set SMTP_PASSWORD when using SMTP_HOST.")
+    EMAIL_USE_TLS = True
+    DEFAULT_FROM_EMAIL = os.getenv("SMTP_FROM_EMAIL") or f"byPeťula <{CONTACT_EMAIL}>"
+elif EMAIL_HOST:
+    DEFAULT_FROM_EMAIL = os.getenv("DJANGO_DEFAULT_FROM_EMAIL", "webmaster@localhost")
+    EMAIL_PORT = int(os.getenv("DJANGO_EMAIL_PORT", "25"))
+    EMAIL_HOST_USER = os.getenv("DJANGO_EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.getenv("DJANGO_EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = os.getenv("DJANGO_EMAIL_USE_TLS") == "1"
+    EMAIL_USE_SSL = os.getenv("DJANGO_EMAIL_USE_SSL") == "1"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    DEFAULT_FROM_EMAIL = CONTACT_EMAIL
