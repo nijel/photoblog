@@ -1,4 +1,6 @@
+import time
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,9 +13,9 @@ from django.core.paginator import Paginator
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
-from django_recaptcha.client import RecaptchaResponse
 from PIL import Image
 
+from .forms import CONTACT_CHALLENGE_MAX_AGE
 from .models import Category, Entry
 from .views import get_page_range
 
@@ -160,24 +162,77 @@ class ContactTests(TestCase):
     }
 
     def test_contact_renders_with_no_posts(self):
-        self.assertContains(self.client.get(reverse("contact")), 'name="subject"')
+        response = self.client.get(reverse("contact"))
+        self.assertContains(response, 'name="subject"')
+        self.assertContains(response, 'name="website"')
+        self.assertContains(response, 'name="proof"')
+        self.assertContains(response, response.context["challenge"])
+        self.assertIn("no-store", response.headers["Cache-Control"])
 
-    def test_captcha_is_required(self):
-        response = self.client.post(reverse("contact"), self.data)
-        self.assertTrue(response.context["form"].has_error("captcha", "required"))
+    def test_honeypot_submission_is_discarded(self):
+        response = self.client.post(
+            reverse("contact"), {**self.data, "website": "https://spam.example"}
+        )
+        self.assertRedirects(response, reverse("contact"))
         self.assertEqual(len(mail.outbox), 0)
 
-    def test_successful_submission_sends_mail(self):
+    def test_missing_and_forged_challenges_are_rejected(self):
+        for challenge in ("", "forged"):
+            with self.subTest(challenge=challenge):
+                response = self.client.post(
+                    reverse("contact"), {**self.data, "challenge": challenge}
+                )
+                self.assertTrue(
+                    response.context["form"].has_error("__all__", "invalid_challenge")
+                )
+                self.assertNotEqual(response.context["challenge"], challenge)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_expired_challenge_is_rejected(self):
         with patch(
-            "django_recaptcha.fields.client.submit",
-            return_value=RecaptchaResponse(is_valid=True, action="contact"),
-        ) as submit:
-            response = self.client.post(
-                reverse("contact"),
-                {**self.data, "captcha": "token"},
-            )
+            "django.core.signing.time.time",
+            return_value=time.time() - CONTACT_CHALLENGE_MAX_AGE - 1,
+        ):
+            challenge = self.client.get(reverse("contact")).context["challenge"]
+        response = self.client.post(
+            reverse("contact"), {**self.data, "challenge": challenge}
+        )
+        self.assertTrue(
+            response.context["form"].has_error("__all__", "invalid_challenge")
+        )
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_missing_and_incorrect_proofs_are_rejected(self):
+        challenge = self.client.get(reverse("contact")).context["challenge"]
+        incorrect_proof = next(
+            proof
+            for proof in ("00000000", "00000001", "00000002")
+            if not sha256(f"{challenge}:{proof}".encode()).digest().startswith(b"\0\0")
+        )
+        for proof in ("", "g0000000", incorrect_proof):
+            with self.subTest(proof=proof):
+                response = self.client.post(
+                    reverse("contact"),
+                    {**self.data, "challenge": challenge, "proof": proof},
+                )
+                self.assertTrue(
+                    response.context["form"].has_error("__all__", "invalid_proof")
+                )
+                self.assertNotEqual(response.context["challenge"], challenge)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_successful_submission_sends_mail_once(self):
+        challenge = self.client.get(reverse("contact")).context["challenge"]
+        for nonce in range(2**32):
+            proof = f"{nonce:08x}"
+            if sha256(f"{challenge}:{proof}".encode()).digest().startswith(b"\0\0"):
+                break
+        data = {**self.data, "challenge": challenge, "proof": proof}
+        response = self.client.post(reverse("contact"), data)
         self.assertRedirects(response, reverse("contact"))
-        submit.assert_called_once()
+
+        replay = self.client.post(reverse("contact"), data)
+        self.assertTrue(replay.context["form"].has_error("__all__", "invalid_proof"))
         (message,) = mail.outbox
         self.assertEqual(message.subject, self.data["subject"])
         self.assertEqual(message.body, self.data["message"])

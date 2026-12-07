@@ -33,6 +33,12 @@ msgstr ""
 msgid "Message"
 msgstr ""
 
+msgid "The form verification expired. Please submit the form again."
+msgstr ""
+
+msgid "The form could not be verified. Please submit it again."
+msgstr ""
+
 #: posts/models.py:11
 msgid "Name"
 msgstr ""

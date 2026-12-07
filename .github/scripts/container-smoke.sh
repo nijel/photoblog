@@ -52,6 +52,10 @@ test -n "$stylesheet"
 get "$stylesheet" > /dev/null
 contact=$(get /kontakt/)
 grep -Fq 'name="subject"' <<< "$contact"
+grep -Fq 'name="challenge"' <<< "$contact"
+contact_script=$(sed -nE 's@.*src="(/static/contact\.[0-9a-f]{12}\.js)".*@\1@p' <<< "$contact")
+test -n "$contact_script"
+get "$contact_script" > /dev/null
 
 detail=$(compose exec -T -e EXPECTED_VENDOR="$vendor" web python - <<'PY'
 import os

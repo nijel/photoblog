@@ -35,6 +35,12 @@ msgstr "Váš e-mail"
 msgid "Message"
 msgstr "Zpráva"
 
+msgid "The form verification expired. Please submit the form again."
+msgstr "Platnost ověření formuláře vypršela. Odešlete formulář znovu."
+
+msgid "The form could not be verified. Please submit it again."
+msgstr "Formulář se nepodařilo ověřit. Odešlete ho znovu."
+
 #: posts/models.py:11
 msgid "Name"
 msgstr "Název"

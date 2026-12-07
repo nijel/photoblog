@@ -1,8 +1,12 @@
+from django.conf import settings
+from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
 from django.views.generic.dates import ArchiveIndexView
 from django.views.generic.edit import FormView
 
-from .forms import ContactForm
+from .forms import ContactForm, new_contact_challenge
 from .models import Category, Entry
 
 ON_EACH_SIDE = 3
@@ -75,13 +79,23 @@ class CategoryView(ArchiveView):
         return result
 
 
+@method_decorator(never_cache, name="dispatch")
 class ContactView(FormView):
     template_name = "contact.html"
     form_class = ContactForm
     success_url = "/kontakt/"
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["challenge"] = new_contact_challenge()
+        context["contact_email"] = settings.CONTACT_EMAIL
+        return context
+
+    def post(self, request, *args, **kwargs):
+        if request.POST.get("website"):
+            return HttpResponseRedirect(self.get_success_url())
+        return super().post(request, *args, **kwargs)
+
     def form_valid(self, form):
-        # This method is called when valid form data has been POSTed.
-        # It should return an HttpResponse.
         form.send_email()
         return super().form_valid(form)

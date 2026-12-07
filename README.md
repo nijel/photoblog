@@ -63,9 +63,12 @@ importing an existing SQLite file.
 
 ### Contact email
 
-Set `DJANGO_RECAPTCHA_PUBLIC_KEY` and `DJANGO_RECAPTCHA_PRIVATE_KEY` to
-reCAPTCHA v3 credentials for the public site. Configure mail delivery through
-the container environment or the untracked Compose `.env` file.
+The contact form uses a honeypot and a browser-computed proof of work. Form
+submission requires JavaScript and HTTPS or a localhost URL. The form provides
+a direct email link if verification is unavailable. Proof reuse is checked in
+Django's cache. Deployments with multiple web processes need a shared cache
+for that check. Configure mail delivery through the container environment or
+the untracked Compose `.env` file.
 
 | Variable          | Purpose                                                                                                      |
 | ----------------- | ------------------------------------------------------------------------------------------------------------ |

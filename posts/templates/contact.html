@@ -1,16 +1,29 @@
 {% extends "base.html" %}
 
 {% load crispy_forms_tags %}
+{% load static %}
 
 {% block content %}
 
 <div class="container">
 <h2>Kontakt</h2>
 
-<form action="{% url 'contact' %}" method="post">
+<form id="contact-form" action="{% url 'contact' %}" method="post">
     {% csrf_token %}
+    <input type="hidden" name="challenge" value="{{ challenge }}" />
+    <input type="hidden" name="proof" />
+    <div hidden>
+        <label for="contact-website">Website</label>
+        <input id="contact-website" type="text" name="website" autocomplete="off" tabindex="-1" />
+    </div>
     {{ form | crispy }}
-    <input class="btn btn-primary" type="submit" value="Odeslat" />
+    <input class="btn btn-primary" type="submit" value="Odeslat" disabled />
+    <p id="contact-status" role="status" hidden>Ověřuji formulář…</p>
+    <p id="contact-error" role="alert" hidden>Formulář se nepodařilo ověřit. Zkuste to znovu nebo napište na <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
+    <noscript>
+        <p>Formulář vyžaduje JavaScript. Můžete nám napsat na <a href="mailto:{{ contact_email }}">{{ contact_email }}</a>.</p>
+    </noscript>
 </form>
 </div>
+<script src="{% static 'contact.js' %}" defer></script>
 {% endblock %}

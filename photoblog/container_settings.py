@@ -56,9 +56,6 @@ else:
     msg = f"Unsupported PHOTOBLOG_DB_ENGINE: {database_engine}"
     raise ImproperlyConfigured(msg)
 
-RECAPTCHA_PUBLIC_KEY = os.getenv("DJANGO_RECAPTCHA_PUBLIC_KEY", "")
-RECAPTCHA_PRIVATE_KEY = os.getenv("DJANGO_RECAPTCHA_PRIVATE_KEY", "")
-
 EMAIL_TIMEOUT = 10
 smtp_host = os.getenv("SMTP_HOST")
 EMAIL_HOST = smtp_host or os.getenv("DJANGO_EMAIL_HOST", "")

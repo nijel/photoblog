@@ -21,7 +21,6 @@ INSTALLED_APPS = [
     "versatileimagefield",
     "crispy_forms",
     "crispy_bootstrap4",
-    "django_recaptcha",
     "posts",
 ]
 
@@ -148,6 +147,3 @@ VERSATILEIMAGEFIELD_SETTINGS = {
     # here: https://optimus.io/support/progressive-jpeg/
     "progressive_jpeg": False,
 }
-
-RECAPTCHA_PUBLIC_KEY = ""
-RECAPTCHA_PRIVATE_KEY = ""
