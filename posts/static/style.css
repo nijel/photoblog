@@ -168,15 +168,13 @@ main {
   align-items: center;
   gap: clamp(16px, 7vw, 28px);
   padding: clamp(24px, 14vw, 54px) 16px 24px;
-  border-radius: inherit;
-  background: linear-gradient(
-    rgb(0 0 0 / 8%),
-    rgb(0 0 0 / 54%) 26%,
-    rgb(0 0 0 / 54%) 70%,
-    rgb(0 0 0 / 4%) 95%
-  );
   overflow-wrap: anywhere;
-  text-shadow: 0 1px 2px #000;
+}
+
+.photo-caption > :not(.category-badge) {
+  padding-inline: 0.3em;
+  border-radius: var(--radius);
+  background: rgb(0 0 0 / 65%);
 }
 
 .photo-title {
