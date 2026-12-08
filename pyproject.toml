@@ -9,7 +9,7 @@ dependencies = [
   "granian==2.8.10",
   "markdown-it-py==4.3.0",
   "Pillow==13.0.0",
-  "psycopg[binary]==3.3.9"
+  "psycopg[binary]==3.3.10"
 ]
 description = "Blog with photos"
 name = "photoblog"
