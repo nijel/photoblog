@@ -4,10 +4,12 @@
   <a class="photo-card" href="{{ entry.get_absolute_url }}">
     <img src="{{ entry.image.crop.400x400 }}" alt="" width="400" height="400">
     <div class="photo-caption">
-      <span class="category-badge">{{ entry.category }}</span>
       <strong class="photo-title">{{ entry.title }}</strong>
-      <span>{{ entry.summary }}</span>
-      <time datetime="{{ entry.date|date:'Y-m-d' }}">{{ entry.date|naturalday }}</time>
+      {% if entry.summary %}<span>{{ entry.summary }}</span>{% endif %}
+      <div class="photo-meta">
+        <span>{{ entry.category }}</span>
+        <time datetime="{{ entry.date|date:'Y-m-d' }}">{{ entry.date|naturalday }}</time>
+      </div>
     </div>
   </a>
 </li>
