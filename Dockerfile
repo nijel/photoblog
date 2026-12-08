@@ -10,7 +10,7 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends gettext libmagic1 \
+    && apt-get install -y --no-install-recommends gettext \
     && rm -rf /var/lib/apt/lists/*
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-default-groups
@@ -30,7 +30,7 @@ ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1
 WORKDIR /app
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl libmagic1 tzdata \
+    && apt-get install -y --no-install-recommends curl tzdata \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 django \
     && useradd --system --uid 10001 --gid django --no-create-home django \

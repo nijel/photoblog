@@ -13,11 +13,12 @@ from django.core import mail
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import escape
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from .forms import CONTACT_CHALLENGE_MAX_AGE
 from .models import Category, Entry
@@ -35,10 +36,11 @@ class EntryTests(TestCase):
         self.enterContext(override_settings(MEDIA_ROOT=media, OG_POST=999))
         self.addCleanup(cache.clear)
 
-    def create_entry(self, slug, *, category=None, date=None):
-        with BytesIO() as data:
-            Image.new("RGB", (640, 480), "navy").save(data, format="JPEG")
-            photo = SimpleUploadedFile(f"{slug}.jpg", data.getvalue(), "image/jpeg")
+    def create_entry(self, slug, *, category=None, date=None, photo=None):
+        if photo is None:
+            photo = self.upload_photo(
+                f"{slug}.jpg", Image.new("RGB", (640, 480), "navy")
+            )
         return Entry.objects.create(
             title=slug.title(),
             slug=slug,
@@ -48,6 +50,13 @@ class EntryTests(TestCase):
             body="**Content**",
             image=photo,
         )
+
+    def upload_photo(self, name, image, **options):
+        with BytesIO() as data:
+            image.save(
+                data, format=Image.registered_extensions()[Path(name).suffix], **options
+            )
+            return SimpleUploadedFile(name, data.getvalue())
 
     def test_empty_archive(self):
         self.assertNotContains(self.client.get(reverse("index")), 'property="og:image"')
@@ -59,18 +68,18 @@ class EntryTests(TestCase):
         self.assertEqual(list(fallback.context["object_list"]), [newer, entry])
         self.assertContains(
             fallback,
-            newer.image.filters.watermark.thumbnail["800x800"],
+            newer.share_image_url,
         )
 
         with override_settings(OG_POST=entry.pk):
             selected = self.client.get(reverse("index"))
         self.assertContains(
             selected,
-            entry.image.filters.watermark.thumbnail["800x800"],
+            entry.share_image_url,
         )
         self.assertNotContains(
             selected,
-            newer.image.filters.watermark.thumbnail["800x800"],
+            newer.share_image_url,
         )
 
     def test_category_filters_posts(self):
@@ -131,7 +140,7 @@ class EntryTests(TestCase):
 
         origin = "https://bypetula.cz"
         permalink = origin + entry.get_absolute_url()
-        image_url = f"{origin}{entry.image.filters.watermark.thumbnail['800x800']}"
+        image_url = f"{origin}{entry.share_image_url}"
         response = self.client.get(
             entry.get_absolute_url(),
             {"utm_source": "example"},
@@ -193,15 +202,112 @@ class EntryTests(TestCase):
         entry = self.create_entry("photo")
         image = entry.image
         self.assertEqual((entry.width, entry.height), (640, 480))
-        image.filters.watermark.thumbnail["800x800"]
-        image.crop["400x400"]
+        original = Path(image.path)
+        intermediate = original.parent / "__filtered__" / "photo__watermark__.jpg"
+        intermediate.parent.mkdir()
+        intermediate.write_bytes(b"old intermediate")
+        unrelated = intermediate.with_name("other__watermark__.jpg")
+        unrelated.touch()
+        share_url = entry.share_image_url
+        crop_url = entry.listing_image_url
+        media_root = Path(image.storage.location)
+        self.assertIn(
+            "/photo__watermark__-2a034e7fe9c80b0dd8d5b4a5328d9728.jpg", share_url
+        )
+        self.assertIn("/photo-1c7054354dffb383568943e0e6e78ee8.jpg", crop_url)
+        self.assertContains(self.client.get(reverse("index")), crop_url)
+        with Image.open(media_root / share_url.removeprefix("/media/")) as share:
+            self.assertEqual(share.size, (640, 480))
         files = [
-            file for file in Path(image.storage.location).rglob("*") if file.is_file()
+            file
+            for file in media_root.rglob("*")
+            if file.is_file() and file != unrelated
         ]
-        self.assertGreaterEqual(len(files), 3)
-        entry.delete()
+        self.assertEqual(len(files), 4)
+        with (
+            self.captureOnCommitCallbacks(execute=True) as rolled_back,
+            self.assertRaisesMessage(ValueError, "roll back"),
+            transaction.atomic(),
+        ):
+            Entry.objects.filter(pk=entry.pk).delete()
+            raise ValueError("roll back")
+        self.assertEqual(rolled_back, [])
+        self.assertTrue(all(file.exists() for file in files))
+        with self.captureOnCommitCallbacks(execute=True) as callbacks:
+            entry.delete()
+            self.assertTrue(all(file.exists() for file in files))
+        self.assertEqual(len(callbacks), 1)
         for file in files:
             self.assertFalse(file.exists(), file)
+        self.assertTrue(unrelated.exists())
+
+    def test_listing_crop_is_centered_and_uses_existing_file(self):
+        source = Image.new("RGB", (800, 400), "red")
+        ImageDraw.Draw(source).rectangle((200, 0, 599, 399), fill="blue")
+        entry = self.create_entry("crop", photo=self.upload_photo("crop.png", source))
+        media_root = Path(entry.image.storage.location)
+        destination = (
+            media_root
+            / "__sized__"
+            / Path(entry.image.name).parent
+            / "crop-b10b4fb68a07d0eceba21ab6941530a2.png"
+        )
+        destination.parent.mkdir(parents=True)
+        Image.new("RGB", (400, 400), "green").save(destination)
+        expected_url = f"/media/{destination.relative_to(media_root).as_posix()}"
+        self.assertEqual(entry.listing_image_url, expected_url)
+        with Image.open(destination) as existing:
+            self.assertEqual(existing.getpixel((0, 0)), (0, 128, 0))
+        destination.unlink()
+        self.assertEqual(entry.listing_image_url, expected_url)
+        with Image.open(destination) as crop:
+            self.assertEqual(crop.size, (400, 400))
+            self.assertEqual(crop.getcolors(), [(160000, (0, 0, 255))])
+
+    def test_share_image_fits_bounds_and_has_watermark(self):
+        photo = self.upload_photo("watermark.png", Image.new("RGB", (640, 1280)))
+        entry = self.create_entry("watermark", photo=photo)
+        media_root = Path(entry.image.storage.location)
+        with Image.open(
+            media_root / entry.share_image_url.removeprefix("/media/")
+        ) as share:
+            self.assertEqual(share.size, (400, 800))
+            self.assertIsNone(share.crop((0, 0, 400, 500)).getbbox())
+            self.assertTrue(share.crop((0, 500, 400, 800)).getbbox())
+        self.assertFalse((Path(entry.image.path).parent / "__filtered__").exists())
+
+    def test_share_image_applies_exif_orientation(self):
+        source = Image.new("RGB", (640, 480))
+        exif = source.getexif()
+        exif[274] = 6
+        entry = self.create_entry(
+            "rotation", photo=self.upload_photo("rotate.jpg", source, exif=exif)
+        )
+        media_root = Path(entry.image.storage.location)
+        with Image.open(
+            media_root / entry.share_image_url.removeprefix("/media/")
+        ) as share:
+            self.assertEqual(share.size, (480, 640))
+
+    def test_failed_render_leaves_no_partial_file(self):
+        entry = self.create_entry("retry")
+        media_root = Path(entry.image.storage.location)
+
+        def fail_render(image, output, *, share):
+            output.write(b"partial image")
+            raise OSError("render failed")
+
+        with (
+            patch("posts.images.render_rendition", side_effect=fail_render),
+            self.assertRaisesMessage(OSError, "render failed"),
+        ):
+            _ = entry.listing_image_url
+        self.assertFalse(
+            any(file.is_file() for file in (media_root / "__sized__").rglob("*"))
+        )
+        self.assertTrue(
+            (media_root / entry.listing_image_url.removeprefix("/media/")).is_file()
+        )
 
 
 class PaginationTests(TestCase):

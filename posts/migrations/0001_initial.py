@@ -2,7 +2,6 @@
 
 import django.db.models.deletion
 import django.utils.timezone
-import versatileimagefield.fields
 from django.db import migrations, models
 
 
@@ -111,7 +110,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "image",
-                    versatileimagefield.fields.VersatileImageField(
+                    models.ImageField(
                         height_field="height",
                         upload_to="posts/%Y/%m/%d/",
                         verbose_name="Image",
@@ -139,7 +138,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "ppoi",
-                    versatileimagefield.fields.PPOIField(
+                    models.CharField(
                         default="0.5x0.5",
                         editable=False,
                         max_length=20,

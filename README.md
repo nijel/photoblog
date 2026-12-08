@@ -6,7 +6,7 @@ A Django photo blog.
 
 Photoblog supports the Python minor version in `.python-version`. Use
 [uv](https://docs.astral.sh/uv/), which reads that pin automatically. Install
-gettext and libmagic using your system package manager, then run:
+gettext using your system package manager, then run:
 
 ```sh
 uv sync --locked

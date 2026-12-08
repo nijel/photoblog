@@ -89,7 +89,7 @@ class EntryDetailView(DateDetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         entry = self.object
-        photo = str(entry.image.filters.watermark.thumbnail["800x800"])
+        photo = entry.share_image_url
         post_url = self.request.build_absolute_uri(entry.get_absolute_url())
         image_url = self.request.build_absolute_uri(photo)
         pinterest = urlencode(

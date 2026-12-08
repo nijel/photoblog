@@ -2,7 +2,7 @@
 
 <li>
   <a class="photo-card" href="{{ entry.get_absolute_url }}">
-    <img src="{{ entry.image.crop.400x400 }}" alt="" width="400" height="400">
+    <img src="{{ entry.listing_image_url }}" alt="" width="400" height="400">
     <div class="photo-caption">
       <strong class="photo-title">{{ entry.title }}</strong>
       {% if entry.summary %}<span>{{ entry.summary }}</span>{% endif %}

@@ -1,13 +1,13 @@
-import re
+from functools import partial
 
-from django.db import models
+from django.db import models, transaction
 from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from versatileimagefield.fields import PPOIField, VersatileImageField
 
 from .fields import MarkdownField
+from .images import delete_image_files, rendition_url
 
 
 class Category(models.Model):
@@ -50,12 +50,11 @@ class Entry(models.Model):
         max_length=300,
     )
     body = MarkdownField(verbose_name=_("Text"))
-    image = VersatileImageField(
+    image = models.ImageField(
         "Image",
         upload_to="posts/%Y/%m/%d/",
         width_field="width",
         height_field="height",
-        ppoi_field="ppoi",
     )
     height = models.PositiveIntegerField(
         "Image Height",
@@ -69,7 +68,6 @@ class Entry(models.Model):
         blank=True,
         null=True,
     )
-    ppoi = PPOIField("Image PPOI")
 
     class Meta:
         verbose_name = _("Post")
@@ -94,23 +92,22 @@ class Entry(models.Model):
     def body_rendered(self):
         return self._meta.get_field("body").render(self.body)
 
+    @property
+    def listing_image_url(self):
+        return rendition_url(self.image)
+
+    @property
+    def share_image_url(self):
+        return rendition_url(self.image, share=True)
+
     def get_related(self):
         return self.category.entry_set.exclude(pk=self.pk)[:4]
 
 
 @receiver(models.signals.post_delete, sender=Entry)
-def delete_post_images(sender, instance, **kwargs):
+def delete_post_images(sender, instance, using, **kwargs):
     image = instance.image
-    image.delete_all_created_images()
-
-    # The library's size patterns only match readable filenames. This site's
-    # image key processor replaces the size suffix with an MD5 digest.
-    image.delete_matching_files_from_storage(
-        image.get_sized_root_folder(), re.compile(r"-[0-9a-f]{32}$")
-    )
-    image.delete_matching_files_from_storage(
-        image.get_filtered_sized_root_folder(),
-        re.compile(r"__watermark__-[0-9a-f]{32}$"),
-    )
-
-    image.delete(save=False)
+    if image:
+        transaction.on_commit(
+            partial(delete_image_files, image.storage, image.name), using=using
+        )

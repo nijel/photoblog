@@ -2,7 +2,7 @@
 
 {% block og_image %}
 {% if og_entry %}
-  <meta property="og:image" content="https://bypetula.cz{{ og_entry.image.filters.watermark.thumbnail.800x800 }}" />
+  <meta property="og:image" content="https://bypetula.cz{{ og_entry.share_image_url }}" />
 {% else %}
   {{ block.super }}
 {% endif %}
