@@ -6,9 +6,7 @@ test = ["coverage==7.18.0", "django-debug-toolbar==9.0.0"]
 
 [project]
 dependencies = [
-  "crispy-bootstrap4==2026.2",
   "Django==6.1.4",
-  "django-crispy-forms==2.7",
   "django-markupfield==2.0.1",
   "django-versatileimagefield==3.1",
   "docutils==0.23.1",

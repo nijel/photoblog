@@ -2,51 +2,49 @@
 
 {% load humanize %}
 {% load i18n %}
+{% load static %}
 
 {% block title %}{{ object.title }} - {% endblock %}
 
 {% block description %}{{ object.summary }}{% endblock %}
 
+{% block scripts %}
+<script src="{% static 'share.js' %}" defer></script>
+{% endblock %}
+
 {% block content %}
-<a href="{{ object.category.get_absolute_url }}"><span class="badge badge-secondary">{{ object.category }}</span></a>
+<article class="entry">
+  <a class="category-badge" href="{{ object.category.get_absolute_url }}">{{ object.category }}</a>
+  <h1 id="entry-title">{{ object.title }}</h1>
+  <p>{{ object.summary }}</p>
+  <img src="{{ object.image.filters.watermark.thumbnail.800x800 }}" alt="{{ object.title }}" class="entry-photo">
+  <div class="entry-body">{{ object.body }}</div>
+  <time class="entry-date" datetime="{{ object.date|date:'Y-m-d' }}">{{ object.date|naturalday }}</time>
 
-<h2>{{ object.title }} </h2>
-
-<p>{{ object.summary }}</p>
-
-<img src="{{ object.image.filters.watermark.thumbnail.800x800 }}" alt="{{ object.title }}" class="img-thumbnail">
-
-{{ object.body }}
-
-<small class="text-muted">{{ object.date|naturalday }}</small>
-
-  <div id="fb-root"></div>
-  <script>(function(d, s, id) {
-    var js, fjs = d.getElementsByTagName(s)[0];
-    if (d.getElementById(id)) return;
-    js = d.createElement(s); js.id = id;
-    js.src = 'https://connect.facebook.net/cs_CZ/sdk.js#xfbml=1&version=v2.12&autoLogAppEvents=1';
-    fjs.parentNode.insertBefore(js, fjs);
-  }(document, 'script', 'facebook-jssdk'));</script>
-
-  <div class="fb-like"
-    data-href="https://bypetula.cz/{{ object.get_absolute_url }}"
-    data-layout="standard"
-    data-action="like"
-    data-share="true"
-    data-show-faces="true">
+  <div class="share-controls" id="entry-sharing" data-url="{{ object.get_absolute_url }}" hidden>
+    <div class="share-buttons">
+      <button class="button" id="share-entry" type="button" hidden>Sdílet</button>
+      <button class="button" id="copy-entry-link" type="button">Kopírovat odkaz</button>
+    </div>
+    <p id="share-status" role="status"></p>
+    <div id="share-manual" hidden>
+      <label for="share-url">Odkaz na příspěvek</label>
+      <input id="share-url" type="url" readonly>
+    </div>
   </div>
+</article>
 
 {% with related=object.get_related %}
 
 {% if related %}
-<h2>{% trans "Related posts" %}</h2>
-
-<div class="card-deck">
-{% for item in related %}
-{% include "posts/entry_list_item.html" with object=item %}
-{% endfor %}
-</div>
+<section class="related-entries" aria-labelledby="related-title">
+  <h2 id="related-title">{% trans "Related posts" %}</h2>
+  <ul class="photo-grid">
+    {% for item in related %}
+      {% include "posts/entry_list_item.html" with entry=item only %}
+    {% endfor %}
+  </ul>
+</section>
 {% endif %}
 {% endwith %}
 

@@ -86,6 +86,9 @@ class EntryTests(TestCase):
         response = self.client.get(reverse("index"), {"page": 2})
         self.assertEqual(list(response.context["object_list"]), [first])
         self.assertEqual(response.context["page_range"], [1, 2])
+        self.assertContains(response, 'aria-current="page"')
+        category_page = self.client.get(reverse("archive", args=["crafts", 2]))
+        self.assertContains(category_page, 'href="/typ/crafts/?page=1"')
 
     def test_detail_and_related_posts(self):
         entry = self.create_entry("main")
@@ -176,6 +179,15 @@ class ContactTests(TestCase):
         self.assertRedirects(response, reverse("contact"))
         self.assertEqual(len(mail.outbox), 0)
 
+    def test_contact_renders_field_error_and_keeps_entered_values(self):
+        response = self.client.post(
+            reverse("contact"), {**self.data, "email": "invalid"}
+        )
+        self.assertContains(response, 'aria-invalid="true"')
+        self.assertContains(response, 'id="id_email_error"')
+        self.assertContains(response, 'value="Hello"')
+        self.assertContains(response, 'value="invalid"')
+
     def test_missing_and_forged_challenges_are_rejected(self):
         for challenge in ("", "forged"):
             with self.subTest(challenge=challenge):
@@ -186,6 +198,7 @@ class ContactTests(TestCase):
                     response.context["form"].has_error("__all__", "invalid_challenge")
                 )
                 self.assertNotEqual(response.context["challenge"], challenge)
+                self.assertContains(response, 'class="errorlist nonfield"')
         self.assertEqual(len(mail.outbox), 0)
 
     def test_expired_challenge_is_rejected(self):

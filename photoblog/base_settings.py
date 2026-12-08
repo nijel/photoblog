@@ -19,8 +19,6 @@ INSTALLED_APPS = [
     "django.contrib.humanize",
     "django.contrib.sitemaps",
     "versatileimagefield",
-    "crispy_forms",
-    "crispy_bootstrap4",
     "posts",
 ]
 
@@ -101,9 +99,6 @@ MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 CONTACT_EMAIL = "petula@cihar.com"
 WATERMARK_TEXT = "byPeťula"
 OG_POST = 6
-
-CRISPY_ALLOWED_TEMPLATE_PACKS = "bootstrap4"
-CRISPY_TEMPLATE_PACK = "bootstrap4"
 
 VERSATILEIMAGEFIELD_SETTINGS = {
     # The amount of time, in seconds, that references to created images

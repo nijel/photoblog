@@ -49,7 +49,13 @@ get /static/favicon.ico | cmp - posts/static/favicon.ico
 home=$(get /)
 stylesheet=$(sed -nE 's@.*href="(/static/style\.[0-9a-f]{12}\.css)".*@\1@p' <<< "$home")
 test -n "$stylesheet"
-get "$stylesheet" > /dev/null
+css=$(get "$stylesheet")
+font=$(sed -nE 's@.*url\("(ConthraxSb-Regular\.[0-9a-f]{12}\.woff2)"\).*@\1@p' <<< "$css")
+test -n "$font"
+get "/static/$font" | cmp - posts/static/ConthraxSb-Regular.woff2
+navigation_script=$(sed -nE 's@.*src="(/static/navigation\.[0-9a-f]{12}\.js)".*@\1@p' <<< "$home")
+test -n "$navigation_script"
+get "$navigation_script" | cmp - posts/static/navigation.js
 contact=$(get /kontakt/)
 grep -Fq 'name="subject"' <<< "$contact"
 grep -Fq 'name="challenge"' <<< "$contact"
@@ -90,6 +96,9 @@ PY
 
 page=$(get "$detail")
 grep -Fq 'Container smoke test' <<< "$page"
+share_script=$(sed -nE 's@.*src="(/static/share\.[0-9a-f]{12}\.js)".*@\1@p' <<< "$page")
+test -n "$share_script"
+get "$share_script" | cmp - posts/static/share.js
 rendition=$(sed -nE 's@.*<img src="(/media/[^"]+)" alt="Container smoke test".*@\1@p' <<< "$page")
 test -n "$rendition"
 original=$(compose exec -T web python manage.py shell --verbosity 0 -c \

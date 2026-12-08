@@ -1,14 +1,13 @@
 {% load humanize %}
 
-<a href="{{ object.get_absolute_url }}">
-<div class="card text-center">
-  <img class="card-img" src="{{ object.image.crop.400x400 }}" alt="{{ object.title }}">
-  <div class="card-img-overlay">
-    <p></p>
-    <span class="badge badge-secondary">{{ object.category }}</span>
-    <h4 class="card-title">{{ object.title }}</h4>
-    <p class="card-text">{{ object.summary }}</p>
-    <p class="card-text"><small class="text-muted">{{ object.date|naturalday }}</small></p>
-  </div>
-</div>
-</a>
+<li>
+  <a class="photo-card" href="{{ entry.get_absolute_url }}">
+    <img src="{{ entry.image.crop.400x400 }}" alt="" width="400" height="400">
+    <div class="photo-caption">
+      <span class="category-badge">{{ entry.category }}</span>
+      <strong class="photo-title">{{ entry.title }}</strong>
+      <span>{{ entry.summary }}</span>
+      <time datetime="{{ entry.date|date:'Y-m-d' }}">{{ entry.date|naturalday }}</time>
+    </div>
+  </a>
+</li>

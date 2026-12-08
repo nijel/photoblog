@@ -43,12 +43,15 @@ if (globalThis.crypto?.subtle) {
       proof.value = await solveContactChallenge(
         form.elements.namedItem("challenge").value,
       );
-      form.requestSubmit();
     } catch {
       errorMessage.hidden = false;
     } finally {
       statusMessage.hidden = true;
       submit.disabled = false;
+    }
+    if (proof.value) {
+      // Start a new submission after the original submit event has finished.
+      setTimeout(() => form.requestSubmit(submit), 0);
     }
   });
 } else {
