@@ -37,9 +37,11 @@
       </div>
     </header>
 
-    {% if object.body.rendered %}
-      <div class="entry-body">{{ object.body }}</div>
-    {% endif %}
+    {% with body_rendered=object.body_rendered %}
+      {% if body_rendered %}
+        <div class="entry-body">{{ body_rendered }}</div>
+      {% endif %}
+    {% endwith %}
   </div>
 
   <section class="share-controls" aria-labelledby="share-title">

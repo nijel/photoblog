@@ -5,8 +5,9 @@ from django.dispatch import receiver
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from markupfield.fields import MarkupField
 from versatileimagefield.fields import PPOIField, VersatileImageField
+
+from .fields import MarkdownField
 
 
 class Category(models.Model):
@@ -48,7 +49,7 @@ class Entry(models.Model):
         verbose_name=_("Summary"),
         max_length=300,
     )
-    body = MarkupField(verbose_name=_("Text"), default_markup_type="markdown")
+    body = MarkdownField(verbose_name=_("Text"))
     image = VersatileImageField(
         "Image",
         upload_to="posts/%Y/%m/%d/",
@@ -88,6 +89,10 @@ class Entry(models.Model):
                 "day": self.date.day,
             },
         )
+
+    @property
+    def body_rendered(self):
+        return self._meta.get_field("body").render(self.body)
 
     def get_related(self):
         return self.category.entry_set.exclude(pk=self.pk)[:4]

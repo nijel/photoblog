@@ -109,6 +109,21 @@ class EntryTests(TestCase):
         wrong_day = reverse("detail", args=[2024, 6, 16, entry.slug])
         self.assertEqual(self.client.get(wrong_day).status_code, 404)
 
+    def test_detail_renders_updated_markdown_source(self):
+        entry = self.create_entry("markdown")
+        body = "Updated *Markdown* with <small>inline HTML</small>."
+        Entry.objects.filter(pk=entry.pk).update(body=body)
+        entry.refresh_from_db()
+
+        self.assertEqual(entry.body, body)
+        response = self.client.get(entry.get_absolute_url())
+        self.assertContains(
+            response,
+            "<p>Updated <em>Markdown</em> with <small>inline HTML</small>.</p>",
+            html=True,
+        )
+        self.assertNotContains(response, "<strong>Content</strong>", html=True)
+
     def test_share_links_and_previews_use_the_post_permalink(self):
         entry = self.create_entry("sharing")
         entry.title = 'Háčkování & "šití"?'

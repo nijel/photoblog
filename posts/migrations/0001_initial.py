@@ -2,7 +2,6 @@
 
 import django.db.models.deletion
 import django.utils.timezone
-import markupfield.fields
 import versatileimagefield.fields
 from django.db import migrations, models
 
@@ -29,10 +28,7 @@ class Migration(migrations.Migration):
                 ("slug", models.SlugField(verbose_name="URL slug")),
                 (
                     "description",
-                    markupfield.fields.MarkupField(
-                        rendered_field=True,
-                        verbose_name="Description",
-                    ),
+                    models.TextField(verbose_name="Description"),
                 ),
                 (
                     "description_markup_type",
@@ -78,10 +74,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "summary",
-                    markupfield.fields.MarkupField(
-                        rendered_field=True,
-                        verbose_name="Summary",
-                    ),
+                    models.TextField(verbose_name="Summary"),
                 ),
                 (
                     "summary_markup_type",
@@ -99,10 +92,7 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "body",
-                    markupfield.fields.MarkupField(
-                        rendered_field=True,
-                        verbose_name="Text",
-                    ),
+                    models.TextField(verbose_name="Text"),
                 ),
                 ("_summary_rendered", models.TextField(editable=False)),
                 (
