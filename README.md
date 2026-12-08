@@ -20,10 +20,6 @@ uv run --locked prek run --all-files
 Renovate proposes updates to `.python-version` and the Docker Python base
 image together. CI checks the built image against the pin.
 
-The previous optional Redis, MySQL, and Rollbar dependencies are available with
-`uv sync --locked --group legacy`. Building `mysqlclient` may require MySQL
-development headers and `pkg-config`.
-
 ## Containers
 
 The image serves Django, static assets, and uploaded photos on port 8000.
