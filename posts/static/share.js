@@ -1,10 +1,9 @@
-const sharing = document.getElementById("entry-sharing");
 const shareButton = document.getElementById("share-entry");
 const copyButton = document.getElementById("copy-entry-link");
 const shareStatus = document.getElementById("share-status");
 const manualCopy = document.getElementById("share-manual");
 const shareInput = document.getElementById("share-url");
-const entryUrl = new URL(sharing.dataset.url, window.location.origin).href;
+const entryUrl = shareInput.value;
 
 function showLinkForManualCopy() {
   manualCopy.hidden = false;
@@ -13,8 +12,7 @@ function showLinkForManualCopy() {
   shareStatus.textContent = "Odkaz můžete zkopírovat ručně.";
 }
 
-shareInput.value = entryUrl;
-sharing.hidden = false;
+copyButton.hidden = false;
 
 copyButton.addEventListener("click", async () => {
   shareStatus.textContent = "";

@@ -287,10 +287,40 @@ main {
   margin-top: 1.25rem;
 }
 
+.share-controls h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
 .share-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.share-action:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.35rem 0.65rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: #f6f7f8;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.share-action:not([hidden]):hover {
+  background: #eef4fa;
+  text-decoration: underline;
+}
+
+.share-action img {
+  flex: none;
+  object-fit: contain;
 }
 
 #share-status {

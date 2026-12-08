@@ -12,11 +12,21 @@
 <script src="{% static 'share.js' %}" defer></script>
 {% endblock %}
 
+{% block og_image %}
+<link rel="canonical" href="{{ post_url }}">
+<meta property="og:type" content="article">
+<meta property="og:url" content="{{ post_url }}">
+<meta property="og:title" content="{{ object.title }}">
+<meta property="og:description" content="{{ object.summary }}">
+<meta property="og:image" content="{{ image_url }}">
+<meta property="og:image:alt" content="{{ object.title }}">
+{% endblock %}
+
 {% block content %}
 <article class="entry" aria-labelledby="entry-title">
   <div class="entry-card">
     <header>
-      <img src="{{ object.image.filters.watermark.thumbnail.800x800 }}" alt="{{ object.title }}" class="entry-photo">
+      <img src="{{ photo }}" alt="{{ object.title }}" class="entry-photo">
       <div class="entry-caption">
         <h1 id="entry-title">{{ object.title }}</h1>
         {% if object.summary %}<p>{{ object.summary }}</p>{% endif %}
@@ -32,17 +42,32 @@
     {% endif %}
   </div>
 
-  <div class="share-controls" id="entry-sharing" data-url="{{ object.get_absolute_url }}" hidden>
+  <section class="share-controls" aria-labelledby="share-title">
+    <h2 id="share-title">Sdílet</h2>
     <div class="share-buttons">
-      <button class="button" id="share-entry" type="button" hidden>Sdílet</button>
-      <button class="button" id="copy-entry-link" type="button">Kopírovat odkaz</button>
+      <a class="share-action" href="{{ share_urls.pinterest }}" rel="noreferrer">
+        <img src="{% static 'share/pinterest.svg' %}" width="20" height="20" alt=""> Pinterest
+      </a>
+      <a class="share-action" href="{{ share_urls.facebook }}" rel="noreferrer">
+        <img src="{% static 'share/facebook.svg' %}" width="20" height="20" alt=""> Facebook
+      </a>
+      <a class="share-action" href="{{ share_urls.whatsapp }}" rel="noreferrer">
+        <img src="{% static 'share/whatsapp.svg' %}" width="20" height="20" alt=""> WhatsApp
+      </a>
+      <button class="share-action" id="copy-entry-link" type="button" hidden>
+        <img src="{% static 'share/copy.svg' %}" width="20" height="20" alt=""> Kopírovat odkaz
+      </button>
+      <button class="share-action" id="share-entry" type="button" hidden>
+        <img src="{% static 'share/device.svg' %}" width="20" height="20" alt=""> Další možnosti
+      </button>
     </div>
+    <noscript><a href="{{ post_url }}">Odkaz na příspěvek</a></noscript>
     <p id="share-status" role="status"></p>
     <div id="share-manual" hidden>
       <label for="share-url">Odkaz na příspěvek</label>
-      <input id="share-url" type="url" readonly>
+      <input id="share-url" type="url" value="{{ post_url }}" readonly>
     </div>
-  </div>
+  </section>
 </article>
 
 {% with related=object.get_related %}

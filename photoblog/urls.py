@@ -28,10 +28,9 @@ from django.http import HttpResponse, HttpResponsePermanentRedirect
 from django.urls import include, path
 from django.utils.timezone import now
 from django.views.decorators.http import require_safe
-from django.views.generic.dates import DateDetailView
 
 from posts.models import Category, Entry
-from posts.views import ArchiveView, CategoryView, ContactView
+from posts.views import ArchiveView, CategoryView, ContactView, EntryDetailView
 
 
 class BlogSitemap(Sitemap):
@@ -74,11 +73,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path(
         "detail/<int:year>/<int:month>/<int:day>/<slug:slug>/",
-        DateDetailView.as_view(
-            model=Entry,
-            date_field="date",
-            month_format="%m",
-        ),
+        EntryDetailView.as_view(),
         name="detail",
     ),
     path(

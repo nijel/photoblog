@@ -1,10 +1,13 @@
+import re
 import time
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from html import unescape
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 from django.core import mail
 from django.core.cache import cache
@@ -13,6 +16,7 @@ from django.core.paginator import Paginator
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import escape
 from PIL import Image
 
 from .forms import CONTACT_CHALLENGE_MAX_AGE
@@ -104,6 +108,56 @@ class EntryTests(TestCase):
         self.assertNotContains(response, other.get_absolute_url())
         wrong_day = reverse("detail", args=[2024, 6, 16, entry.slug])
         self.assertEqual(self.client.get(wrong_day).status_code, 404)
+
+    def test_share_links_and_previews_use_the_post_permalink(self):
+        entry = self.create_entry("sharing")
+        entry.title = 'Háčkování & "šití"?'
+        entry.save(update_fields=["title"])
+
+        origin = "https://bypetula.cz"
+        permalink = origin + entry.get_absolute_url()
+        image_url = f"{origin}{entry.image.filters.watermark.thumbnail['800x800']}"
+        response = self.client.get(
+            entry.get_absolute_url(),
+            {"utm_source": "example"},
+            secure=True,
+            headers={"host": "bypetula.cz"},
+        )
+        links = [
+            urlsplit(unescape(href))
+            for href in re.findall(r'href="([^"]+)"', response.text)
+        ]
+        social_links = {
+            host: (url.path, parse_qs(url.query))
+            for url in links
+            if (host := url.hostname)
+            in {"www.pinterest.com", "www.facebook.com", "wa.me"}
+        }
+        self.assertEqual(
+            social_links,
+            {
+                "www.pinterest.com": (
+                    "/pin/create/button/",
+                    {
+                        "url": [permalink],
+                        "media": [image_url],
+                        "description": [entry.title],
+                    },
+                ),
+                "www.facebook.com": ("/sharer.php", {"u": [permalink]}),
+                "wa.me": ("/", {"text": [f"{entry.title}\n{permalink}"]}),
+            },
+        )
+        self.assertContains(response, f'<link rel="canonical" href="{permalink}">')
+        self.assertContains(response, f'<meta property="og:url" content="{permalink}">')
+        self.assertContains(
+            response, f'<meta property="og:image" content="{image_url}">'
+        )
+        self.assertContains(
+            response, f'<meta property="og:title" content="{escape(entry.title)}">'
+        )
+        self.assertContains(response, f'value="{permalink}" readonly')
+        self.assertContains(response, f'<noscript><a href="{permalink}">')
 
     def test_sitemaps_exclude_future_posts(self):
         entry = self.create_entry("published")
