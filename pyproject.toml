@@ -6,7 +6,7 @@ test = ["coverage==7.18.1", "django-debug-toolbar==9.0.0"]
 [project]
 dependencies = [
   "Django==6.1.4",
-  "granian==2.8.10",
+  "granian==3.0.0",
   "markdown-it-py==4.4.0",
   "Pillow==13.0.0",
   "psycopg[binary]==3.3.11"
